@@ -1,0 +1,32 @@
+{
+  "source_type": "html",
+  "list_page": {
+    "data": {
+      "article_links": {
+          "type": "css",
+          "query": "div.news a.card-link",
+          "attribute": "href",
+          "is_list": true
+      },
+      "article_dates": {
+          "type": "css",
+          "query": "div.info p",
+          "is_list": true,
+          "date_time_mask": "%d %m %Y, %H:%M"
+      }
+    }
+    },
+  "detail_page": {
+    "fields": {
+      "title": 
+        {"type": "css", "query": "div.news-title h1"}
+      ,
+      "content": 
+        {"type": "css", "query": "div.news-text p", "is_list": true, "join": "\n\n"}
+      ,
+      "published_at": 
+        {"type": "css", "query": "div.info", "to_date":true, "date_time_mask": ", %H:%M, %d %m %Y,"}
+      
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "source_type": "html | pdf | vk_api | rss",
+  "search_url_template": "https://t-l.ru/search/?q={query}",
+  "list_page": {
+    "article_links": [ /* fallback-цепочка селекторов */ ],
+    "pagination": { /* ... */ }
+  },
+  "detail_page": {
+    "content_extractor": "html | pdf",
+    "fields": {
+      "title": [ /* ... */ ],
+      "content": [ /* ... */ ],
+      "published_at": [ /* ... */ ]
+    }
+  }
+}
+
+
+{
+  "source_type": "vk_api",
+  "api": {
+    "method": "wall.get",
+    "params": {"count": 50, "filter": "all"}
+  },
+  "mapping": {
+    "title": "text[:100]",
+    "content": "text",
+    "published_at": "date",
+    "url": "https://vk.com/wall{owner_id}_{id}"
+  }
+}
+
+{
+  "source_type": "html_with_pdf_articles",
+  "list_page": {
+    "article_links": {"type": "css", "query": "a[href$='.pdf']::attr(href)"}
+  },
+  "detail_page": {
+    "content_extractor": "pdf",
+    "fields": {
+      "title": {"type": "pdf_metadata", "key": "title"},
+      "content": {"type": "pdf_text"}
+    }
+  }
+}
+
+
+{
+  "source_type": "html",
+  "list_page": {
+    "article_links": [
+      {"type": "css", "query": "a.news-item::attr(href)"},
+      {"type": "xpath", "query": "//div[@class='search-result']//a/@href"}
+    ],
+    "pagination": {"type": "css", "query": "a.next::attr(href)"}
+  },
+  "detail_page": {
+    "fields": {
+      "title": [
+        {"type": "css", "query": "h1.article-title::text"},
+        {"type": "xpath", "query": "//meta[@property='og:title']/@content"}
+      ],
+      "content": [
+        {"type": "css", "query": "div.article-body p::text", "is_list": true},
+        {"type": "xpath", "query": "//article//p//text()", "is_list": true}
+      ],
+      "published_at": [
+        {"type": "css", "query": "time::attr(datetime)"},
+        {"type": "regex", "query": "\\d{2}\\.\\d{2}\\.\\d{4}"}
+      ]
+    }
+  }
+}

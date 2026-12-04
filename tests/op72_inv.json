@@ -1,0 +1,20 @@
+{
+  "source_typeu": "pdf",
+  "list_page": {
+    "data":{
+      "article_links": {
+        "type": "css",
+        "query": "a[href$='.pdf']",
+        "attribute": "href",
+        "is_list": true
+      }
+    }
+  },
+  "detail_pagef": {
+    "fields": {
+      "content": [
+        {"type": "pdf_text", "clean_whitespace": true}
+      ]
+    }
+  }
+}

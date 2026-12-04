@@ -1,0 +1,36 @@
+{
+  "source_type": "html",
+  "list_page": {
+    "data": {
+      "article_links": {
+          "type": "css",
+          "query": "article.listtopicline a[itemprop='url']",
+          "attribute": "href",
+          "is_list": true
+      },
+      "article_dates": {
+          "type": "css",
+          "query": "article.listtopicline span[itemprop='datePublished']",
+          "is_list": true,
+          "date_time_mask": "%d.%m.%Y"
+      },
+      "article_context": {
+          "type": "css",
+          "query": "article.listtopicline div.listtopicannouncebox[itemprop='description']",
+          "is_list": true
+      }
+    }
+  },
+  "detail_page": {
+    "fields": {
+      "title": 
+        {"type": "css", "query": "div.headertopicbox h1"}
+      ,
+      "content": 
+        {"type": "css", "query": "index p", "is_list": true, "join": "\n\n"}
+      ,
+      "published_at": 
+        {"type": "css", "query": "div.sourcedatebox span", "to_date":true, "date_time_mask": "%d.%m.%Y %H:%M"} 
+    }
+  }
+}

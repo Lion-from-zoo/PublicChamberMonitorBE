@@ -1,0 +1,21 @@
+uvicorn src.main:app
+запуск проекта
+
+alembic revision --autogenerate -m "Initial revision"
+alembic revision: Это команда Alembic для создания новой ревизии (миграции) базы данных.
+
+--autogenerate: Флаг, который указывает Alembic автоматически сгенерировать миграцию
+на основе изменений в моделях SQLAlchemy и текущей структуре базы данных.
+
+-m "Initial revision": Опция -m используется для добавления сообщения о миграции.
+В данном случае сообщение "Initial revision" указывает на то, что это первая (начальная) миграция.
+Вы можете указать любое свое сообщение, но, советую это делать осмысленно.
+
+alembic revision -m "seed_districts_and_chambers"
+пример создания пустой миграции с названием seed_districts_and_chambers
+
+alembic upgrade head
+Применит все доступные миграции до последней версии
+
+alembic downgrade -1
+Отмена последней миграции

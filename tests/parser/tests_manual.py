@@ -1,0 +1,48 @@
+import json
+import os
+
+from dotenv import load_dotenv
+
+from src.parser.service import VKAPIWall, run_spider_blocking
+
+# loading variables from .env file
+load_dotenv()
+
+
+def test_manual_spyder(
+    link: str,
+    params: dict,
+    config: dict,
+    from_date,
+    to_date,
+) -> None:
+    result = run_spider_blocking(
+        link,
+        params,
+        config,
+        from_date=from_date,
+        to_date=to_date,
+    )
+    return result
+
+
+def test_manual_VKAPIWall(
+    query: str, domain: str, date_range, out: str = "VK_API_results.json"
+):
+    v = str(os.getenv("VK_VERSION_API"))
+    token = str(os.getenv("VK_TOKEN_API"))
+    VKAPI_obj = VKAPIWall(v, token)
+    posts = VKAPI_obj.get_from_wall(domain, date_range, query)
+    with open(out, "w", encoding="utf-8") as outfile:
+        json.dump(posts, outfile, indent=4, ensure_ascii=False)
+
+
+def test_manual_VKAPIWall_wt(
+    query: str, domain: str, date_range, out: str = "VK_API_results.json"
+):
+    v = str(os.getenv("VK_VERSION_API"))
+    token = "dfgdfgd3gh"
+    VKAPI_obj = VKAPIWall(v, token)
+    posts = VKAPI_obj.get_from_wall(domain, date_range, query)
+    with open(out, "w", encoding="utf-8") as outfile:
+        json.dump(posts, outfile, indent=4, ensure_ascii=False)

@@ -1,0 +1,2 @@
+[tool.ruff.lint.per-file-ignores]
+"migration/versions/*" = ["I001","UP035", "F401", "UP007"]
