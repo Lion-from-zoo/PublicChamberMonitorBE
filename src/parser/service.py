@@ -460,20 +460,23 @@ class VKAPIWall:
             r_json = response.json()
             data = r_json["response"]
             self.club_id = str(data["groups"][0]["id"])
-            return
+            return None
         except KeyError:
             print("No response", r_json["error"])
-            return ""
+            return f"Ошибка _get_club_id! Код: {r_json['error']['error_code']}. Сообщение: {r_json['error']['error_msg']}"
 
     def _get_data_from_response(self, response):
         try:
             r_json = response.json()
             data = r_json["response"]
             posts = data["items"]
-            return posts
+            return posts, None
         except KeyError:
             print("No response", r_json["error"])
-            return []
+            return (
+                [],
+                f"Ошибка _get_data_from_response! Код: {r_json['error']['error_code']}. Сообщение: {r_json['error']['error_msg']}",
+            )
 
     def _is_in_date_range(self, date, date_range):
         return date_range[0] <= date <= date_range[1]
@@ -572,24 +575,26 @@ class VKAPIWall:
             "count": 100,
             "offset": offset,
         }
-        self._get_club_id()
+        err = self._get_club_id()
+        if err:
+            return [], err
         while not self.flag_out_of_date_range:
             print("-" * 10, f"offset: {offset}", "-" * 10)
             params["offset"] = offset
             response = self._send_request_wall_get(params)
             if response is None:
-                return []
+                return [], "Ошибка сети!"
             print("request OK")
-            posts = self._get_data_from_response(response)
-            if len(posts) == 0:
+            posts, err = self._get_data_from_response(response)
+            if len(posts) == 0 or err:
                 print("No posts")
-                return result
+                return result, err
             print(f"posts: {len(posts)}")
             self.query_re = phrase_to_regex(query)
             filtered_posts = self._filter_posts(posts, date_range)
             if len(filtered_posts) == 0 and not self.flag_before_date_range:
                 print("no posts for this date or query")
-                return result
+                return result, None
             print(f"filtered_posts: {len(filtered_posts)}")
             offset += 100
             result += filtered_posts
@@ -597,7 +602,7 @@ class VKAPIWall:
             if offset > 1000:
                 break
         print(self.club_id)
-        return result
+        return result, None
 
 
 def extract_snippet(text_sp: str):

@@ -32,7 +32,8 @@ def test_manual_VKAPIWall(
     v = str(os.getenv("VK_VERSION_API"))
     token = str(os.getenv("VK_TOKEN_API"))
     VKAPI_obj = VKAPIWall(v, token)
-    posts = VKAPI_obj.get_from_wall(domain, date_range, query)
+    posts, err = VKAPI_obj.get_from_wall(domain, date_range, query)
+    print(err)
     with open(out, "w", encoding="utf-8") as outfile:
         json.dump(posts, outfile, indent=4, ensure_ascii=False)
 
@@ -43,7 +44,8 @@ def test_manual_VKAPIWall_wt(
     v = str(os.getenv("VK_VERSION_API"))
     token = "dfgdfgd3gh"
     VKAPI_obj = VKAPIWall(v, token)
-    posts = VKAPI_obj.get_from_wall(domain, date_range, query)
+    posts, err = VKAPI_obj.get_from_wall(domain, date_range, query)
+    print(err)
     with open(out, "w", encoding="utf-8") as outfile:
         json.dump(posts, outfile, indent=4, ensure_ascii=False)
 

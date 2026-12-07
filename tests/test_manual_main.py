@@ -130,7 +130,7 @@ def test_official_site_op72():
     result = _parse_link(
         "https://www.op72.ru/october_26.html", params, config, from_date, to_date
     )
-    _save_result_list_in_json("op72_results.json", result)
+    print(result)  # _save_result_list_in_json("op72_results.json", result)
 
 
 def test_vkclub_oprf_72():
@@ -182,17 +182,36 @@ def test_vkclub_wrng_token():
 
 
 def test_ddg_search_200():
-    print(test_ddg_spider("", "", ""))
+    print(
+        test_ddg_spider(
+            "общественная палата симулятор программирование инфотех комов",
+            "2025-12-01",
+            "2026-12-12",
+        )
+    )
 
 
 def test_ddg_search_notfound():
-    print(test_ddg_spider("", "", ""))
+    print(
+        test_ddg_spider(
+            "''''''''''''''''''''''''''''''''''''''''''''''''''''",
+            "2026-12-01",
+            "2026-12-02",
+        )
+    )
 
 
 if __name__ == "__main__":
     print("tests started")
-    test_parse_404()
+    # nlp = spacy.load("ru_core_news_lg")
+    # print(nlp)
+    # test_parse_404()
     # test_official_site_op72()
-    test_official_site_op72_inv_conf()
-    # test_get_url_params()
-    # test_media_tumentoday()
+    # test_official_site_op72_inv_conf()
+    test_get_url_params()
+    # test_vkclub_oprf_72()
+    # test_vkclub_404()
+    # test_vkclub_wrng_token()
+    # test_ddg_search_200()
+    # test_ddg_search_notfound()
+    print("finish")

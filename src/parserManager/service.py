@@ -1,5 +1,6 @@
 import asyncio
 import datetime
+import logging
 import os
 import string
 from concurrent.futures import ProcessPoolExecutor
@@ -51,8 +52,22 @@ class ParserManager:
             "dateTo": {"value": "", "atom": ["month", "year"]},
             "format": {"value": None},
         }
+        logger_name = "parserManager"
+        self.logger_parser_manager = logging.getLogger(logger_name)
+        self.logger_parser_manager.setLevel(logging.INFO)
+        py_handler = logging.FileHandler(
+            f"{logger_name}.log", mode="a+", encoding="utf-8"
+        )
+        py_formatter = logging.Formatter(
+            "%(name)s %(asctime)s %(levelname)s %(message)s"
+        )
+        py_handler.setFormatter(py_formatter)
+        self.logger_parser_manager.addHandler(py_handler)
+
+        self.logger_parser_manager.info("Parser manager started")
         self.model = None
         self._init_model()
+
         v = str(os.getenv("VK_VERSION_API"))
         token = str(os.getenv("VK_TOKEN_API"))
         self.VK_api_wall = VKAPIWall(v, token)
@@ -67,10 +82,11 @@ class ParserManager:
             self.model = SentenceTransformer(
                 os.path.join("./src/parserManager/", "LLMs/sbert_large_nlu_ru")
             )
+            self.logger_parser_manager.info("Модель успешно инициализирована!")
         except FileNotFoundError as e:
-            print("Модель не нйдена", e)
+            self.logger_parser_manager.critical(f"Модель не нйдена! {e}")
         except Exception as e:
-            print("Ошибка инициализации модели", e)
+            self.logger_parser_manager.critical(f"Ошибка инициализации модели! {e}")
 
     def _is_model_init(self) -> bool:
         return not self.model is None
@@ -179,10 +195,15 @@ class ParserManager:
             try:
                 datesF.append(datetime.datetime.fromisoformat(date))
             except ValueError as e:
-                print("Неверный формат входных данных даты", e)
+                self.logger_parser_manager.critical(
+                    f"Неверный формат входных данных даты! {e}"
+                )
                 return False
             except Exception as e:
-                print(e)
+                # print(e)
+                self.logger_parser_manager.critical(
+                    f"Не известная ошибка при форматировании даты! {e}"
+                )
                 return False
 
         if datesF[0] > datesF[1]:
@@ -341,12 +362,25 @@ class ParserManager:
 
         return result
 
+    def _prepare_for_parse(self, id, link_data):
+        is_plain = id == 27
+        base_link = build_base_url(link_data.domain, link_data.part)
+        params = get_url_params(link_data.params_notation, self.expected_url_params)
+        if id == 27 and params.get("month", "") == "october":
+            params["year"] = "26"
+        print(base_link, params)
+        return base_link, params, is_plain
+
     async def run(self, id: int, dateFrom: str, dateTo: str):
         if not self._is_model_init:
-            print("Модель не инициализированна")
+            # print("Модель не инициализированна")
+            self.logger_parser_manager.critical("Модель не инициализированна!")
             return
 
         if not self._check_dates_input([dateFrom, dateTo]):
+            self.logger_parser_manager.critical(
+                f"Входные даты не корретны! Парсинг палаты: {id}. {dateFrom}, {dateTo}"
+            )
             return
 
         self._executor = ProcessPoolExecutor(max_workers=1)
@@ -355,6 +389,7 @@ class ParserManager:
         self.expected_url_params["dateFrom"]["value"] = dateFrom
         self.expected_url_params["dateTo"]["value"] = dateTo
         for i in range(1, 4):
+            self.logger_parser_manager.info(f"Получение ссылок {i} для палаты {id}")
             try:
                 results[f"source_type{i}"] = {"source": [], "extracted": []}
                 results[f"source_type{i}"][
@@ -362,26 +397,32 @@ class ParserManager:
                 ] += await self._get_links_by_chamber_id(id, i)
                 self._set_status(f"parsing {i}")
             except Exception as e:
-                print("Ошибка получения ссылок", e)
+                self.logger_parser_manager.critical(
+                    f"Ошибка получения ссылок! Парсинг палаты: {id}. {e}"
+                )
+                # print("Ошибка получения ссылок", e)
                 self.shutdown()
                 continue
-
+            self.logger_parser_manager.info(
+                f"Ссылки {i} для палаты {id} получены! {results[f'source_type{i}']['source']}"
+            )
             for link_data in results[f"source_type{i}"]["source"]:
                 loop = asyncio.get_running_loop()
                 try:
                     if i != 2:
-                        is_plain = id == 27
-                        base_link = build_base_url(link_data.domain, link_data.part)
-                        params = get_url_params(
-                            link_data.params_notation, self.expected_url_params
+                        self.logger_parser_manager.info(
+                            f"Подготовка к запросу. Источник {i} для палаты {id}"
                         )
-                        if id == 27 and params.get("month", "") == "october":
-                            params["year"] = "26"
-                        print(base_link, params)
 
-                        results[f"source_type{i}"][
-                            "extracted"
-                        ] += await loop.run_in_executor(
+                        base_link, params, is_plain = self._prepare_for_parse(
+                            id, link_data
+                        )
+
+                        self.logger_parser_manager.info(
+                            f"Параметры к запросу готовы. Источник {i} для палаты {id}, {base_link}, {params}, {is_plain}"
+                        )
+
+                        res = await loop.run_in_executor(
                             self._executor,
                             run_spider_blocking,
                             base_link,
@@ -392,36 +433,71 @@ class ParserManager:
                             is_plain,
                             None,
                         )
+
+                        results[f"source_type{i}"]["extracted"] += res
+
+                        self.logger_parser_manager.info(
+                            f"Получены данные {len(res)}. источник {i} для палаты {
+                                id
+                            }, {base_link}, {params}, {is_plain}"
+                        )
                     else:
-                        results[f"source_type{i}"][
-                            "extracted"
-                        ] += await asyncio.to_thread(
+                        self.logger_parser_manager.info(
+                            f"Запрос к API VK. Для палаты {id}, {link_data.domain}, {dateFrom}, {dateTo}"
+                        )
+
+                        res, err = await asyncio.to_thread(
                             self.VK_api_wall.get_from_wall,
                             link_data.domain,
                             str_dates_to_unix_set(dateFrom, dateTo),
                         )
+
+                        results[f"source_type{i}"]["extracted"] += res
+
+                        if not err:
+                            self.logger_parser_manager.info(
+                                f"Получены данные {len(res)}. Из API VK. для палаты {
+                                    id
+                                }, {link_data.domain}, {dateFrom}, {dateTo}"
+                            )
+                        else:
+                            self.logger_parser_manager.critical(
+                                f"Ошибка при обращении к API VK! Для палаты {id}, {err}"
+                            )
                 except Exception as e:
+                    self.logger_parser_manager.critical(
+                        f"Ошибка извлечения данных! источник {i} для палаты {id}. {e}"
+                    )
                     self._set_status(f"error at {i} {e}")
-                    print(e)
+                    # print(e)
 
         self.shutdown()
         self.status = "pairing"
         self.data = results
+        self.logger_parser_manager.info(f"Групппировка ссылок. Палата {id}.")
         links_db = await self._get_links_from_db(id, dateFrom, dateTo)
         self.pairs, self.unpaired, data_l_i_dict = await asyncio.to_thread(
             self._pair_sources, self.data, links_db
         )
-        print(self.pairs)
-        print(len(self.unpaired))
-        print(self.unpaired)
+        self.logger_parser_manager.info(
+            f"Групппировка ссылок завершена. Палата {id}. Пар {len(self.pairs)}. Без пары {len(self.unpaired)}"
+        )
+        # print(self.pairs)
+        # print(len(self.unpaired))
+        # print(self.unpaired)
         tmp = []
+        self.logger_parser_manager.info(f"Запись данных в БД. Палата {id}.")
         try:
             chamber_members = await self._get_chambers_members_by_chamber(id)
             tmp = await self._make_db_lines(
                 self.data, self.pairs, self.unpaired, data_l_i_dict, chamber_members, id
             )
+            self.logger_parser_manager.info(
+                f"Запись данных в БД завершена {len(tmp)}. Палата {id}."
+            )
         except Exception as e:
-            print(e)
+            self.logger_parser_manager.critical(f"Ошибка записи в БД. Палата {id}. {e}")
+            # print(e)
         self.data = tmp
         print(tmp[:2])
         print(tmp[-1:])

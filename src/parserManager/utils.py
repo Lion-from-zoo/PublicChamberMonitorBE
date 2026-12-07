@@ -35,7 +35,7 @@ def get_url_params(params_notation: dict, params: dict) -> dict:
     return url_params
 
 
-def build_base_url(base, part):
+def build_base_url(base, part=None):
     if part:
         return f"https://{base}/{part}/"
     return f"https://{base}/"
