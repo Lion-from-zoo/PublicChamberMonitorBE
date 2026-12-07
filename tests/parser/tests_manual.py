@@ -3,7 +3,7 @@ import os
 
 from dotenv import load_dotenv
 
-from src.parser.service import VKAPIWall, run_spider_blocking
+from src.parser.service import VKAPIWall, run_all_spiders_blocking, run_spider_blocking
 
 # loading variables from .env file
 load_dotenv()
@@ -46,3 +46,16 @@ def test_manual_VKAPIWall_wt(
     posts = VKAPI_obj.get_from_wall(domain, date_range, query)
     with open(out, "w", encoding="utf-8") as outfile:
         json.dump(posts, outfile, indent=4, ensure_ascii=False)
+
+
+def test_ddg_spider(q: str, from_date: str, to_date: str):
+    res = run_all_spiders_blocking(
+        [
+            {
+                "q": q,
+                "from_date": from_date,  # "2026-10-01"
+                "to_date": to_date,  # "2026-10-31"
+            }
+        ]
+    )
+    return res

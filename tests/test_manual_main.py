@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 from src.parserManager.utils import get_url_params
 from tests.parser.tests_manual import (
+    test_ddg_spider,
     test_manual_spyder,
     test_manual_VKAPIWall,
     test_manual_VKAPIWall_wt,
@@ -181,11 +182,11 @@ def test_vkclub_wrng_token():
 
 
 def test_ddg_search_200():
-    pass
+    print(test_ddg_spider("", "", ""))
 
 
 def test_ddg_search_notfound():
-    pass
+    print(test_ddg_spider("", "", ""))
 
 
 if __name__ == "__main__":
