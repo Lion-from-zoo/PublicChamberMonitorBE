@@ -141,6 +141,19 @@ def test_vkclub_oprf_72():
     )
 
 
+def test_parse_no_dns():
+    params = {}
+    config = _load_config_from_json_file("tests/op72.json")
+    to_date = datetime.datetime.now()
+    from_date = to_date - datetime.timedelta(days=40)
+    print(from_date, to_date)
+    result = _parse_link(
+        "https://www.op782.ru/october_26.html", params, config, from_date, to_date
+    )
+    print(result)
+    # _save_result_list_in_json("op72_results.json", result)
+
+
 def test_parse_404():
     params = {}
     config = _load_config_from_json_file("tests/op72.json")
@@ -148,9 +161,10 @@ def test_parse_404():
     from_date = to_date - datetime.timedelta(days=40)
     print(from_date, to_date)
     result = _parse_link(
-        "https://www.op782.ru/october_30000.html", params, config, from_date, to_date
+        "https://www.op72.ru/october_2026.html", params, config, from_date, to_date
     )
-    _save_result_list_in_json("op72_results.json", result)
+    print(result)
+    # _save_result_list_in_json("op72_results.json", result)
 
 
 def test_official_site_op72_inv_conf():
@@ -205,6 +219,7 @@ if __name__ == "__main__":
     print("tests started")
     # nlp = spacy.load("ru_core_news_lg")
     # print(nlp)
+    # test_parse_no_dns()
     # test_parse_404()
     # test_official_site_op72()
     # test_official_site_op72_inv_conf()
