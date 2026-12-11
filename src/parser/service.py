@@ -955,7 +955,10 @@ def run_all_spiders_blocking(tasks: list[dict]) -> list[dict]:
 def filter_res(results, q_s):
     results_formed = {}
     for res in results:
-        results_formed[res["href"]] = {"body": clean_text(res["body"])}
+        results_formed[res["href"]] = {
+            "body": clean_text(res["body"]),
+            "title": res["title"],
+        }
         try:
             site_cont = extract_text_from_url(res["href"])
             results_formed[res["href"]]["text"] = clean_text(
@@ -974,7 +977,7 @@ def filter_res(results, q_s):
             results_formed[res]["text"],
         ):
             print("+", res, results_formed[res]["body"])
-            filtered_res.append(res)
+            filtered_res.append({"link": res, "title": results_formed[res]["title"]})
         else:
             print("-", res, results_formed[res]["body"])
 

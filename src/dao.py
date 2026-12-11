@@ -4,6 +4,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from src.database import async_session_maker
 from src.models import (
     Activity,
+    ActivityInMM,
     Base,
     ChamberMember,
     ChamberOfficialLink,
@@ -77,3 +78,7 @@ class ActivityDAO(BaseDAO):
 
 class MemberActivityDAO(BaseDAO):
     model = MemberActivity
+
+
+class ActivityInMMDAO(BaseDAO):
+    model = ActivityInMM

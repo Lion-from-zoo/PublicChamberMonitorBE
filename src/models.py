@@ -166,3 +166,4 @@ class ActivityInMM(Base):
     id: Mapped[int_pk]
     acttivity: Mapped[int] = mapped_column(ForeignKey("activitys.id"), nullable=False)
     MMlink: Mapped[str_uniq]
+    title: Mapped[str]

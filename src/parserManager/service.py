@@ -16,6 +16,7 @@ from sklearn.preprocessing import normalize
 from src.classificator.service import classify, to_minhash
 from src.dao import (
     ActivityDAO,
+    ActivityInMMDAO,
     ChamberMemberDAO,
     ChamberOfficialLinkDAO,
     MemberActivityDAO,
@@ -568,6 +569,19 @@ class ParserManager:
                 members.append(member.last_name.lower())
         return members
 
+    async def _save_to_db_mm_links(self, act_id, links):
+        for link_d in links:
+            mapped_line = {
+                "acttivity": act_id,
+                "MMlink": link_d["link"],
+                "title": link_d["title"],
+            }
+            try:
+                res = await ActivityInMMDAO.add(**mapped_line)
+            except Exception as e:
+                print(e)
+
+    # Повысить точность!
     async def run_search_single(self, event_id: int, from_date: str, to_date: str):
         results = []
         try:
@@ -591,7 +605,10 @@ class ParserManager:
                 ],
             )  # await run_ddgs(query, "общественная палата")
             self.shutdown()
+            print(results)
             results = filter_res(results, "общественная палата")
         except Exception as e:
             print(e)
         print(results)
+        await self._save_to_db_mm_links(event_id, results)
+        print("saved")
