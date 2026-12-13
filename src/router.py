@@ -129,19 +129,18 @@ async def get_dictionaries():
 async def get_events_paginated_sorted(
     request_body: RBActivityPaginatedSorted = Depends(),
 ):
-    valid_status, msg = request_body.validate()
-    if not valid_status:
-        return jsn_respons_template(status_code=400, items=None, error=msg)
-    rb_d = request_body.to_dict()
-    print(rb_d)
-    page = rb_d.pop("page", None)
-    pageSize = rb_d.pop("pageSize", None)
-    q = rb_d.pop("q", None)
-    dateFrom = rb_d.pop("dateFrom", None)
-    dateTo = rb_d.pop("dateTo", None)
-    sort_mode = rb_d.pop("sort", "date_desc")
-
     try:
+        valid_status, msg = request_body.validate()
+        if not valid_status:
+            return jsn_respons_template(status_code=400, items=None, error=msg)
+        rb_d = request_body.to_dict()
+        print(rb_d)
+        page = rb_d.pop("page", None)
+        pageSize = rb_d.pop("pageSize", None)
+        q = rb_d.pop("q", None)
+        dateFrom = rb_d.pop("dateFrom", None)
+        dateTo = rb_d.pop("dateTo", None)
+        sort_mode = rb_d.pop("sort", "date_desc")
         results = await ActivityDAO.find_sort(
             rb_d, q, dateFrom, dateTo, page, pageSize, sort_mode
         )
