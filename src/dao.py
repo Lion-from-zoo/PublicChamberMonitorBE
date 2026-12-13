@@ -3,6 +3,8 @@ from datetime import timedelta
 from typing import ClassVar
 
 from sqlalchemy import asc, desc, func, or_, select
+from sqlalchemy import delete as sqlalchemy_delete
+from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.exc import SQLAlchemyError
 
 from src.database import async_session_maker
@@ -58,6 +60,38 @@ class BaseDAO:
                 await session.rollback()
                 raise e
             return new_instance
+
+    @classmethod
+    async def update(cls, filter_by, **values):
+        async with async_session_maker() as session, session.begin():
+            query = (
+                sqlalchemy_update(cls.model)
+                .where(*[getattr(cls.model, k) == v for k, v in filter_by.items()])
+                .values(**values)
+                .execution_options(synchronize_session="fetch")
+            )
+            result = await session.execute(query)
+            try:
+                await session.commit()
+            except SQLAlchemyError as e:
+                await session.rollback()
+                raise e
+            return result.rowcount
+
+    @classmethod
+    async def delete(cls, id):
+        if not id:
+            raise ValueError("Необходимо указать хотя бы один параметр для удаления.")
+
+        async with async_session_maker() as session, session.begin():
+            query = sqlalchemy_delete(cls.model).filter_by(id=id)
+            result = await session.execute(query)
+            try:
+                await session.commit()
+            except SQLAlchemyError as e:
+                await session.rollback()
+                raise e
+            return result.rowcount
 
 
 class DistrictDAO(BaseDAO):
@@ -148,6 +182,7 @@ class ActivityDAO(BaseDAO):
         page_size: int,
         sort_mode: str = "date_desc",
     ):
+        verified = 0
         sort = ActivityDAO.SORT_MODES.get(sort_mode)
         if sort is None:
             raise ValueError(f"Unknown sort_mode: {sort_mode!r}")
@@ -180,6 +215,11 @@ class ActivityDAO(BaseDAO):
                 select(func.count()).select_from(base.subquery())
             )
 
+            base_verified = base.filter_by(verify=True)
+            verified = await session.scalar(
+                select(func.count()).select_from(base_verified.subquery())
+            )
+
             stmt = (
                 base.order_by(direction(column))
                 .limit(page_size)
@@ -191,6 +231,7 @@ class ActivityDAO(BaseDAO):
 
         return {
             "items": items,
+            "verified": verified,
             "total": total,
             "page": page,
             "pageSize": page_size,

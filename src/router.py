@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+import datetime
+
+from fastapi import APIRouter, Depends, Form
 
 from src.dao import (
     ActivityDAO,
@@ -189,5 +191,108 @@ async def create_report(rb: RBMakeReport = Depends()):
         rb_d = rb.to_dict()
         result = await report_create(rb_d)
         return jsn_respons_template(status_code=200, items=result, error=None)
+    except Exception as e:
+        return jsn_respons_template(status_code=500, items=None, error=str(e))
+
+
+@router.post("/admin/events", summary="Получить активности")
+async def post_create_new_record_activity(
+    title: str = Form(),
+    summary: str = Form(),
+    content: str = Form(),
+    chamber: int = Form(),
+    kind: int = Form(),
+    eventKind: int = Form(),
+    chamberRole: int = Form(),
+    date: str = Form(),
+    linkOs: str = Form(),
+    linkVk: str = Form(),
+):
+    try:
+        rb = RBActivity(
+            link_os=linkOs,
+            link_vk=linkVk,
+            title=title,
+            summury=summary,
+            chamber=chamber,
+            chamber_role=chamberRole,
+            published_at=datetime.datetime.strptime(date, "%Y-%m-%d").date(),
+            content=content,
+            kind=kind,
+            event_kind=eventKind,
+            entitis="",
+        )
+        rb_d = rb.to_dict()
+        record = await ActivityDAO.add(**rb_d)
+        results = {"id": record.id, "verify": record.verify}
+        return jsn_respons_template(status_code=201, items=results, error=None)
+    except Exception as e:
+        return jsn_respons_template(status_code=500, items=None, error=str(e))
+
+
+@router.put("/admin/events/{id}", summary="Обновить активность")
+async def put_update_record_activity(
+    id: int,
+    title: str = Form(default=None),
+    summary: str = Form(default=None),
+    content: str = Form(default=None),
+    chamber: int = Form(default=None),
+    kind: int = Form(default=None),
+    eventKind: int = Form(default=None),
+    chamberRole: int = Form(default=None),
+    date: str = Form(default=None),
+    linkOs: str = Form(default=None),
+    linkVk: str = Form(default=None),
+):
+    try:
+        date_date = (
+            datetime.datetime.strptime(date, "%Y-%m-%d").date() if date else None
+        )
+        rb = RBActivity(
+            link_os=linkOs,
+            link_vk=linkVk,
+            title=title,
+            summury=summary,
+            chamber=chamber,
+            chamber_role=chamberRole,
+            published_at=date_date,
+            content=content,
+            kind=kind,
+            event_kind=eventKind,
+            entitis=None,
+        )
+        rb_d = rb.to_dict()
+        print(id, rb_d)
+        record = await ActivityDAO.update({"id": id}, **rb_d)
+        print(record)
+        new_record = await ActivityDAO.find_one_or_none_by_id(id)
+        results = activity_to_dict([new_record])
+        return jsn_respons_template(status_code=200, items=results, error=None)
+    except Exception as e:
+        return jsn_respons_template(status_code=500, items=None, error=str(e))
+
+
+@router.delete("/admin/events/", summary="Удалить активность")
+async def delete_record_activity(
+    id: int = Form(),
+):
+    try:
+        record = await ActivityDAO.delete(id)
+        results = {"id": id}
+        return jsn_respons_template(status_code=200, items=results, error=None)
+    except Exception as e:
+        return jsn_respons_template(status_code=500, items=None, error=str(e))
+
+
+@router.patch("/admin/events/{id}/verify", summary="Отметить проверенной")
+async def pathc_record_activity_verify(
+    id: int,
+):
+    try:
+        rb_d = {"verify": True}
+        record = await ActivityDAO.update({"id": id}, **rb_d)
+        new_record = await ActivityDAO.find_one_or_none_by_id(id)
+        results = activity_to_dict([new_record])
+        return jsn_respons_template(status_code=200, items=results, error=None)
     except Exception as e:
         return jsn_respons_template(status_code=500, items=None, error=str(e))

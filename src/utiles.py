@@ -61,6 +61,7 @@ def activity_to_dict(data: list[Activity]) -> dict:
                 "chamberRole": row.chamber_role,
                 "date": row.published_at.strftime("%Y-%m-%d"),
                 "content": row.content,
+                "verify": row.verify,
             }
         )
 

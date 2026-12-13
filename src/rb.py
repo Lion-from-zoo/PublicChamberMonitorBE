@@ -229,7 +229,7 @@ class RBActivityPaginatedSorted(RBBase):
 
         elif self.page < 1:
             return False, f"Не допустимый номер старницы {self.page}"
-        elif (
+        elif (not self.dateTo is None or not self.dateFrom is None) and (
             datetime.strptime(self.dateFrom, "%Y-%m-%d").date()
             > datetime.strptime(self.dateTo, "%Y-%m-%d").date()
         ):
