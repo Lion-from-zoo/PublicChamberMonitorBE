@@ -104,6 +104,12 @@ class ActivityKind(Base):
     def __repr__(self) -> str:
         return str(self)
 
+    # def __dict__(self) -> dict:
+    #     return {
+    #         "id": self.id,
+    #         "name": self.name,
+    #     }
+
 
 class EventKind(Base):
     id: Mapped[int_pk]

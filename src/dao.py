@@ -1,18 +1,26 @@
-from sqlalchemy import select
+import datetime
+from datetime import timedelta
+from typing import ClassVar
+
+from sqlalchemy import asc, desc, func, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from src.database import async_session_maker
 from src.models import (
     Activity,
     ActivityInMM,
+    ActivityKind,
     Base,
     ChamberMember,
     ChamberOfficialLink,
+    ChamberRole,
     District,
+    EventKind,
     LinkType,
     MemberActivity,
     PublicChamber,
 )
+from src.utiles import dates_this_month, dates_this_year
 
 
 class BaseDAO:
@@ -74,6 +82,120 @@ class ChamberOfficialLinkDAO(BaseDAO):
 
 class ActivityDAO(BaseDAO):
     model = Activity
+    SORT_MODES: ClassVar[dict] = {
+        "date_asc": (Activity.published_at, asc),
+        "date_desc": (Activity.published_at, desc),
+        "title_asc": (Activity.title, asc),
+        "title_desc": (Activity.title, desc),
+    }
+
+    async def get_stats(chamber_ids: list[int]):
+        total = 0
+        this_year = 0
+        this_month = 0
+        by_chamber = []
+        byMonth = []
+        this_year_dateFrom, this_year_dateTo = dates_this_year()
+        this_month_dateFrom, this_month_dateTo = dates_this_month()
+        async with async_session_maker() as session:
+            base = select(Activity)
+            total = await session.scalar(
+                select(func.count()).select_from(base.subquery())
+            )
+
+            base_year = base.where(Activity.published_at >= this_year_dateFrom)
+            base_year = base_year.where(Activity.published_at < this_year_dateTo)
+            this_year = await session.scalar(
+                select(func.count()).select_from(base_year.subquery())
+            )
+
+            base_month = base_year.where(Activity.published_at >= this_month_dateFrom)
+            base_month = base_month.where(Activity.published_at < this_month_dateTo)
+            this_month = await session.scalar(
+                select(func.count()).select_from(base_month.subquery())
+            )
+
+            for ch_id in chamber_ids:
+                base_ch_id = base.filter_by(chamber=ch_id)
+                count = await session.scalar(
+                    select(func.count()).select_from(base_ch_id.subquery())
+                )
+                by_chamber.append({"id": ch_id, "count": count})
+
+            for month_id in range(1, 13):
+                month_dateFrom, month_dateTo = dates_this_month(month_id)
+                base_month = base_year.where(Activity.published_at >= month_dateFrom)
+                base_month = base_month.where(Activity.published_at < month_dateTo)
+                month_count = await session.scalar(
+                    select(func.count()).select_from(base_month.subquery())
+                )
+                byMonth.append(month_count)
+
+        return {
+            "total": total,
+            "thisYear": this_year,
+            "lastMonth": this_month,
+            "byChamber": by_chamber,
+            "byMonth": byMonth,
+        }
+
+    async def find_sort(
+        filter_by: dict,
+        q: str | None,
+        dateFrom: str | None,
+        dateTo: str | None,
+        page: int,
+        page_size: int,
+        sort_mode: str = "date_desc",
+    ):
+        sort = ActivityDAO.SORT_MODES.get(sort_mode)
+        if sort is None:
+            raise ValueError(f"Unknown sort_mode: {sort_mode!r}")
+        column, direction = sort
+
+        async with async_session_maker() as session:
+            base = select(Activity)
+            if filter_by and len(filter_by) != 0:
+                base = base.filter_by(**filter_by)
+
+            if q:
+                q = q.strip()
+                if q:
+                    base = base.where(
+                        or_(
+                            Activity.title.icontains(q, autoescape=True),
+                            Activity.content.icontains(q, autoescape=True),
+                        )
+                    )
+
+            if dateFrom is not None:
+                dateFrom = datetime.datetime.strptime(dateFrom, "%Y-%m-%d").date()
+                base = base.where(Activity.published_at >= dateFrom)
+
+            if dateTo is not None:
+                dateTo = datetime.datetime.strptime(dateTo, "%Y-%m-%d").date()
+                base = base.where(Activity.published_at < (dateTo + timedelta(days=1)))
+
+            total = await session.scalar(
+                select(func.count()).select_from(base.subquery())
+            )
+
+            stmt = (
+                base.order_by(direction(column))
+                .limit(page_size)
+                .offset((page - 1) * page_size)
+            )
+
+            result = await session.execute(stmt)
+            items = result.scalars().all()
+
+        return {
+            "items": items,
+            "total": total,
+            "page": page,
+            "pageSize": page_size,
+            "pages": (total + page_size - 1) // page_size if total else 0,
+        }
 
 
 class MemberActivityDAO(BaseDAO):
@@ -82,3 +204,15 @@ class MemberActivityDAO(BaseDAO):
 
 class ActivityInMMDAO(BaseDAO):
     model = ActivityInMM
+
+
+class ActivityKindDAO(BaseDAO):
+    model = ActivityKind
+
+
+class EventKindDAO(BaseDAO):
+    model = EventKind
+
+
+class ChamberRoleDAO(BaseDAO):
+    model = ChamberRole

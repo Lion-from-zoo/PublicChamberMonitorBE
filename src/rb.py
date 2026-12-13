@@ -1,14 +1,43 @@
-from datetime import date
+from datetime import date, datetime
+from decimal import Decimal
+from enum import Enum
+from typing import Any
+
+
+def _serialize(value: Any) -> Any:
+    if isinstance(value, RBBase):
+        return value.to_dict()
+    if isinstance(value, dict):
+        return {k: _serialize(v) for k, v in value.items() if v is not None}
+    if isinstance(value, (list, tuple, set)):
+        return [_serialize(v) for v in value]
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return float(value)  # или str(value), если важна точность
+    return value
 
 
 class RBBase:
-    def __init__(self) -> None:
-        pass
+    # def __init__(self) -> None:
+    #     pass
+
+    # def to_dict(self) -> dict:
+    #     data = {}
+    #     filter_data = {key: value for key, value in data.items() if value is not None}
+    #     return filter_data
+    __rb_exclude__: tuple[str, ...] = ()
 
     def to_dict(self) -> dict:
-        data = {}
-        filter_data = {key: value for key, value in data.items() if value is not None}
-        return filter_data
+        return {
+            key: _serialize(value)
+            for key, value in vars(self).items()
+            if value is not None
+            and not key.startswith("_")
+            and key not in self.__rb_exclude__
+        }
 
 
 class RBDistrict(RBBase):
@@ -167,3 +196,57 @@ class RBMemberActivity(RBBase):
         }
         filter_data = {key: value for key, value in data.items() if value is not None}
         return filter_data
+
+
+class RBActivityPaginatedSorted(RBBase):
+    def __init__(
+        self,
+        page: int,
+        pageSize: int,
+        q: str | None = None,
+        dateFrom: str | None = None,
+        dateTo: str | None = None,
+        kind: int | None = None,
+        event_kind: int | None = None,
+        chamber: int | None = None,
+        chamber_role: int | None = None,
+        sort: str | None = None,
+    ):
+        self.page = page
+        self.pageSize = pageSize
+        self.q = q
+        self.dateFrom = dateFrom
+        self.dateTo = dateTo
+        self.kind = kind
+        self.event_kind = event_kind
+        self.chamber = chamber
+        self.chamber_role = chamber_role
+        self.sort = sort
+
+    def validate(self):
+        if self.pageSize > 100 or self.pageSize < 1:
+            return False, f"Недопустимый размер страницы {self.pageSize}"
+
+        elif self.page < 1:
+            return False, f"Не допустимый номер старницы {self.page}"
+        elif (
+            datetime.strptime(self.dateFrom, "%Y-%m-%d").date()
+            > datetime.strptime(self.dateTo, "%Y-%m-%d").date()
+        ):
+            return False, f"Не верный диапазон дат {self.dateFrom}, {self.dateTo}"
+
+        return True, "Успех"
+
+
+class RBMakeReport(RBBase):
+    def __init__(self, type: str, chamber: int, year: int, quarter: int | None = None):
+        self.type = type
+        self.year = year
+        self.chamber = chamber
+        self.quarter = quarter
+
+    def validate(self):
+        if self.type == "quarterly" and self.quarter is None:
+            return False, "Не указан квартал для квартального отчета"
+
+        return True, "Успех"
