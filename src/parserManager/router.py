@@ -1,8 +1,9 @@
 import asyncio
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Form
 
 from src.parserManager.service import ParserManager
+from src.utiles import jsn_respons_template
 
 router = APIRouter(prefix="/parserManager", tags=["parserManager"])
 
@@ -17,40 +18,40 @@ async def control_panel():
 
 
 @router.post("/start_parse")
-async def start_parser(chamber_id: int, dateFrom: str, dateTo: str):
+async def start_parser(
+    chamber_id: int = Form(), dateFrom: str = Form(), dateTo: str = Form()
+):
     if PManager.is_running():
-        return {"message": "parser is running"}
+        return jsn_respons_template(
+            status_code=409, items={}, error="Парсер уже запущен"
+        )  # {"message": "parser is running"}
 
     global _parser_task
     _parser_task = asyncio.create_task(PManager.run(chamber_id, dateFrom, dateTo))
-    return {"message": "parser started"}
+    return jsn_respons_template(
+        status_code=200, items={}, error=None
+    )  #  {"message": "parser started"}
 
 
 @router.post("/start_serach_in_MM")
 async def start_search(event_id: int, from_date: str, to_date: str):
     if PManager.is_running():
-        return {"message": "search is running"}
+        return jsn_respons_template(
+            status_code=409, items={}, error="Поиск уже запущен"
+        )  # {"message": "search is running"}
 
     global _search_task
     _search_task = asyncio.create_task(
         PManager.run_search_single(event_id, from_date, to_date)
     )
-    return {"message": "search started"}
+    return jsn_respons_template(
+        status_code=200, items={}, error=None
+    )  # {"message": "search started"}
 
 
 @router.get("/status")
 async def get_parser_status():
     status = PManager.get_status()
-    return {"message": f"parser status is {status}"}
-
-
-@router.get("/data")
-async def get_data():
-    data = PManager.get_data()
-    return {"data": data}
-
-
-@router.get("/pairs")
-async def get_pairs():
-    data = PManager.get_pairs()
-    return {"pairs": data}
+    return jsn_respons_template(
+        status_code=200, items=status, error=None
+    )  # {"message": f"parser status is {status}"}

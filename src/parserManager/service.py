@@ -31,6 +31,7 @@ from src.parser.service import (
 from src.parserManager.utils import (
     _str_sites_include,
     build_base_url,
+    get_datetime_now_str,
     get_url_params,
     lemma,
     str_dates_to_unix_set,
@@ -43,7 +44,15 @@ load_dotenv()
 class ParserManager:
     def __init__(self) -> None:
         self.timer = 600
-        self.status = "idel"
+        self.status = {
+            "status": "бездействует",
+            "startedAt": None,
+            "finishedAt": None,
+            "dateFrom": None,
+            "dateTo": None,
+            "chamber": None,
+            "logs": [],
+        }
         self.data = []
         self.pairs = []
         self.expected_url_params = {
@@ -96,7 +105,7 @@ class ParserManager:
         self.timer = timer
 
     def get_status(self):
-        return f"{self.status}: {len(self.data)}\n{self.data!s} {len(self.pairs)}\n{self.pairs!s}"
+        return self.status
 
     def get_data(self):
         return self.data
@@ -105,7 +114,7 @@ class ParserManager:
         return self.data
 
     def is_running(self):
-        return self.status != "idel"
+        return self.status["status"] != "бездействует"
 
     async def _get_links_by_chamber_id(
         self, chamber_id, link_type
@@ -117,8 +126,15 @@ class ParserManager:
         request_body = RBChamberMember(chamber=chamber_id)
         return await ChamberMemberDAO.find_all(**request_body.to_dict())  # pyright: ignore[reportReturnType]
 
-    def _set_status(self, msg):
-        self.status = msg
+    def _set_status(self, msg, level="info"):
+        self.status["status"] = msg
+        self.status["logs"].append(
+            {
+                "datetime": get_datetime_now_str(),
+                "level": level,
+                "status": msg,
+            }
+        )
 
     def _overlap(self, a, b):
         return len(a & b) / min(len(a), len(b)) if a and b else 0.0
@@ -348,6 +364,13 @@ class ParserManager:
                     tmp = await self._db_add_to_db_activity(db_line, chamber_id)
                 except Exception as e:
                     print(e)
+                    self._set_status(
+                        f"Ошибка сохранения в БД парной ссылки {e} {db_line}",
+                        level="error",
+                    )
+                    self.logger_parser_manager.critical(
+                        f"Ошибка сохранения в БД парной ссылки {e} {db_line}"
+                    )
                 result.append(db_line)
 
         for link in unpaired_links:
@@ -359,6 +382,12 @@ class ParserManager:
                 tmp = await self._db_add_to_db_activity(db_line, chamber_id)
             except Exception as e:
                 print(e)
+                self._set_status(
+                    f"Ошибка сохранения в БД ссылки {e} {db_line}", level="error"
+                )
+                self.logger_parser_manager.critical(
+                    f"Ошибка сохранения в БД ссылки {e} {db_line}"
+                )
             result.append(db_line)
 
         return result
@@ -385,7 +414,16 @@ class ParserManager:
             return
 
         self._executor = ProcessPoolExecutor(max_workers=1)
-        self.status = "started"
+
+        self.status["logs"] = []
+        # self.status["status"] = "started"
+        self._set_status("started")
+        self.status["startedAt"] = get_datetime_now_str()
+        self.status["finishedAt"] = None
+        self.status["dateFrom"] = dateFrom
+        self.status["dateTo"] = dateTo
+        self.status["chamber"] = id
+
         results = {}
         self.expected_url_params["dateFrom"]["value"] = dateFrom
         self.expected_url_params["dateTo"]["value"] = dateTo
@@ -396,7 +434,6 @@ class ParserManager:
                 results[f"source_type{i}"][
                     "source"
                 ] += await self._get_links_by_chamber_id(id, i)
-                self._set_status(f"parsing {i}")
             except Exception as e:
                 self.logger_parser_manager.critical(
                     f"Ошибка получения ссылок! Парсинг палаты: {id}. {e}"
@@ -423,6 +460,10 @@ class ParserManager:
                             f"Параметры к запросу готовы. Источник {i} для палаты {id}, {base_link}, {params}, {is_plain}"
                         )
 
+                        self._set_status(
+                            f"Парсинг. Источник {i} для палаты {id}, {base_link}, {params}, {is_plain}"
+                        )
+
                         res = await loop.run_in_executor(
                             self._executor,
                             run_spider_blocking,
@@ -447,6 +488,10 @@ class ParserManager:
                             f"Запрос к API VK. Для палаты {id}, {link_data.domain}, {dateFrom}, {dateTo}"
                         )
 
+                        self._set_status(
+                            f"Запрос к API VK. Для палаты {id}, {link_data.domain}, {dateFrom}, {dateTo}"
+                        )
+
                         res, err = await asyncio.to_thread(
                             self.VK_api_wall.get_from_wall,
                             link_data.domain,
@@ -465,15 +510,22 @@ class ParserManager:
                             self.logger_parser_manager.critical(
                                 f"Ошибка при обращении к API VK! Для палаты {id}, {err}"
                             )
+                            self._set_status(
+                                f"Ошибка при обращении к API VK! Для палаты {id}, {err}",
+                                level="error",
+                            )
                 except Exception as e:
                     self.logger_parser_manager.critical(
                         f"Ошибка извлечения данных! источник {i} для палаты {id}. {e}"
                     )
-                    self._set_status(f"error at {i} {e}")
+                    self._set_status(
+                        f"Ошибка извлечения данных! источник {i} для палаты {id}. {e}",
+                        level="error",
+                    )
                     # print(e)
 
         self.shutdown()
-        self.status = "pairing"
+        self._set_status(f"Групппировка ссылок. Палата {id}.")
         self.data = results
         self.logger_parser_manager.info(f"Групппировка ссылок. Палата {id}.")
         links_db = await self._get_links_from_db(id, dateFrom, dateTo)
@@ -487,6 +539,7 @@ class ParserManager:
         # print(len(self.unpaired))
         # print(self.unpaired)
         tmp = []
+        self._set_status(f"Запись данных в БД. Палата {id}.")
         self.logger_parser_manager.info(f"Запись данных в БД. Палата {id}.")
         try:
             chamber_members = await self._get_chambers_members_by_chamber(id)
@@ -503,7 +556,9 @@ class ParserManager:
         print(tmp[:2])
         print(tmp[-1:])
         print(len(tmp))
-        self.status = "idel"
+        self._set_status(f"Закончил. Палата {id}")
+        self.status["finishedAt"] = get_datetime_now_str()
+        self.status["бездействует"]
 
     def _preprocess_text(self, text):
         noise_words = ["тюменской", "области", "также", "россии"]

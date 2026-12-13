@@ -5,6 +5,10 @@ import pymorphy3
 from src.parserManager.config import MONTH_NUM_TO_STRING
 
 
+def get_datetime_now_str() -> str:
+    return datetime.datetime.strftime(datetime.datetime.now(), "%Y-%m-%d %H:%M")
+
+
 def get_url_params(params_notation: dict, params: dict) -> dict:
     url_params = {}
     for param in params:
