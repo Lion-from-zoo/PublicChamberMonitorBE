@@ -41,8 +41,11 @@ def test_get_url_params():
         "dateFrom": {"value": "2026-10-01", "atom": ["month", "year"]},
         "dateTo": {"value": "2026-10-31", "atom": ["month", "year"]},
     }
+    print("23) Проверка чтения парметров запроса: q, page")
     print(get_url_params(pn1, p))
+    print("24) Проверка чтения парметров запроса: month, year")
     print(get_url_params(pn2, p))
+    print("25) Проверка чтения парметров запроса: q, page, month, year")
     print(get_url_params(pn3, p))
 
 
@@ -134,6 +137,9 @@ def test_official_site_op72():
 
 
 def test_vkclub_oprf_72():
+    print(
+        "26) Проверка обращения по API VK для извлечения постов группы ОП ТО за октябрь"
+    )
     test_manual_VKAPIWall(
         "общественной молодежной палаты",
         "oprf_72",
@@ -142,6 +148,7 @@ def test_vkclub_oprf_72():
 
 
 def test_parse_no_dns():
+    print("21) Проверка класса парсинга с несуществующим доменом")
     params = {}
     config = _load_config_from_json_file("tests/op72.json")
     to_date = datetime.datetime.now()
@@ -155,6 +162,7 @@ def test_parse_no_dns():
 
 
 def test_parse_404():
+    print("32) Проверка извлечения данных с сайта ОП ТО c не существующего раздела")
     params = {}
     config = _load_config_from_json_file("tests/op72.json")
     to_date = datetime.datetime.now()
@@ -168,6 +176,7 @@ def test_parse_404():
 
 
 def test_official_site_op72_inv_conf():
+    print("22) Проверка класса парсинга с некорректным конфигом")
     params = {}
     config = _load_config_from_json_file("tests/op72_inv.json")
     to_date = datetime.datetime.now()
@@ -180,6 +189,9 @@ def test_official_site_op72_inv_conf():
 
 
 def test_vkclub_404():
+    print(
+        "27) Проверка обращения по API VK для извлечения постов из несуществующей группы"
+    )
     test_manual_VKAPIWall(
         "общественной палаты",
         "oprf_72888",
@@ -188,6 +200,9 @@ def test_vkclub_404():
 
 
 def test_vkclub_wrng_token():
+    print(
+        "28) Проверка обращения по API VK для извлечения постов группы ОП ТО с неверным токеном"
+    )
     test_manual_VKAPIWall_wt(
         "общественной палаты",
         "oprf_72888",
@@ -196,6 +211,9 @@ def test_vkclub_wrng_token():
 
 
 def test_ddg_search_200():
+    print(
+        "29) Проверка запроса в поисковик ddg для поиска упоминаний в СМИ с запросом 'общественная палата симулятор программирование инфотех комов'"
+    )
     print(
         test_ddg_spider(
             "общественная палата симулятор программирование инфотех комов",
@@ -206,6 +224,7 @@ def test_ddg_search_200():
 
 
 def test_ddg_search_notfound():
+    print("30) Проверка отработки стиуации с пустым результатом работы поисковика")
     print(
         test_ddg_spider(
             "''''''''''''''''''''''''''''''''''''''''''''''''''''",
@@ -223,7 +242,7 @@ if __name__ == "__main__":
     # test_parse_404()
     # test_official_site_op72()
     # test_official_site_op72_inv_conf()
-    test_get_url_params()
+    # test_get_url_params()
     # test_vkclub_oprf_72()
     # test_vkclub_404()
     # test_vkclub_wrng_token()
