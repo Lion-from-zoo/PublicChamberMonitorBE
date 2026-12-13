@@ -154,6 +154,9 @@ class Activity(Base):
     entitis: Mapped[str]
     content: Mapped[str]
     summury: Mapped[str_null_true]
+    verify: Mapped[bool] = mapped_column(
+        nullable=False, default=bool, server_default=text("FALSE")
+    )
 
     def __str__(self) -> str:
         return f"{self.title}"
