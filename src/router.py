@@ -156,6 +156,35 @@ async def get_events_paginated_sorted(
         return jsn_respons_template(status_code=500, items=None, error=str(e))
 
 
+@router.get("/events/latest", summary="Получить последние активности")
+async def get_events_latest(
+    limit: int,
+):
+    try:
+        # valid_status, msg = request_body.validate()
+        # if not valid_status:
+        #     return jsn_respons_template(status_code=400, items=None, error=msg)
+        rb_d = {}
+        print(rb_d)
+        page = 1
+        pageSize = limit
+        q = rb_d.pop("q", None)
+        dateFrom = rb_d.pop("dateFrom", None)
+        dateTo = rb_d.pop("dateTo", None)
+        sort_mode = rb_d.pop("sort", "date_desc")
+        results = await ActivityDAO.find_sort(
+            rb_d, q, dateFrom, dateTo, page, pageSize, sort_mode
+        )
+        results["items"] = activity_to_dict(results["items"])
+        if results["total"] == 0:
+            return jsn_respons_template(
+                status_code=404, items=None, error="Результатов не найдено"
+            )
+        return jsn_respons_template(status_code=200, items=results, error=None)
+    except Exception as e:
+        return jsn_respons_template(status_code=500, items=None, error=str(e))
+
+
 @router.get("/events/", summary="Получить активность по id")
 async def get_event_by_id(id: int) -> SActivity:
     try:
