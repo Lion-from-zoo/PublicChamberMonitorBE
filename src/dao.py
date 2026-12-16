@@ -22,7 +22,7 @@ from src.models import (
     MemberActivity,
     PublicChamber,
 )
-from src.utiles import dates_this_month, dates_this_year
+from src.utiles import count_db_records, dates_this_month, dates_this_year
 
 
 class BaseDAO:
@@ -238,9 +238,79 @@ class ActivityDAO(BaseDAO):
             "pages": (total + page_size - 1) // page_size if total else 0,
         }
 
+    async def get_report_stats_data(chamber: int, date_from, date_to):
+        async with async_session_maker() as session:
+            base = select(Activity)
+            chambers_activities = base.filter_by(chamber=chamber)
+
+            chambers_activities = chambers_activities.where(
+                Activity.published_at >= date_from
+            )
+            chambers_activities = chambers_activities.where(
+                Activity.published_at < date_to
+            )
+
+            result = await session.execute(chambers_activities)
+            items = result.scalars().all()
+
+            amount = await count_db_records(session, chambers_activities)
+            chambers_activities_e = chambers_activities.where(Activity.kind == 2)
+            chambers_activities_c = chambers_activities.where(Activity.kind == 3)
+            chambers_activities_i = chambers_activities.where(Activity.kind == 4)
+            chambers_activities_o = chambers_activities.where(Activity.kind == 1)
+
+            amount_e = await count_db_records(session, chambers_activities_e)
+            amount_c = await count_db_records(session, chambers_activities_c)
+            amount_i = await count_db_records(session, chambers_activities_i)
+            amount_o = await count_db_records(session, chambers_activities_o)
+
+            chambers_activities_e_list_amounts = []
+
+            for i in range(1, 12):
+                chambers_activities_e_i = chambers_activities.where(
+                    Activity.event_kind == i
+                )
+                amount_e_i = await count_db_records(session, chambers_activities_e_i)
+                chambers_activities_e_list_amounts.append(amount_e_i)
+
+            return {
+                "items": items,
+                "stats": {
+                    "amount": {
+                        "Всего": amount,
+                        "Мероприятия": amount_e,
+                        "Поздравления": amount_c,
+                        "Информационные посты": amount_i,
+                        "Прочее": amount_o,
+                    },
+                    "event_types": {
+                        "заседание": chambers_activities_e_list_amounts[1],
+                        "форум": chambers_activities_e_list_amounts[2],
+                        "конференция": chambers_activities_e_list_amounts[3],
+                        "круглый_стол": chambers_activities_e_list_amounts[4],
+                        "слушания": chambers_activities_e_list_amounts[5],
+                        "акция": chambers_activities_e_list_amounts[6],
+                        "совещание": chambers_activities_e_list_amounts[7],
+                        "семинар": chambers_activities_e_list_amounts[8],
+                        "встреча": chambers_activities_e_list_amounts[9],
+                        "приём_граждан": chambers_activities_e_list_amounts[10],
+                        "другое": chambers_activities_e_list_amounts[0],
+                    },
+                },
+            }
+
 
 class MemberActivityDAO(BaseDAO):
     model = MemberActivity
+
+    async def filter_by_activities_id(ids):
+        async with async_session_maker() as session:
+            base = select(MemberActivity)
+            filtered = base.where(MemberActivity.acttivity.in_(ids))
+            result = await session.execute(filtered)
+            items = result.scalars().all()
+
+            return items
 
 
 class ActivityInMMDAO(BaseDAO):

@@ -34,8 +34,9 @@ def test_manual_VKAPIWall(
     VKAPI_obj = VKAPIWall(v, token)
     posts, err = VKAPI_obj.get_from_wall(domain, date_range, query)
     print(err)
-    with open(out, "w", encoding="utf-8") as outfile:
-        json.dump(posts, outfile, indent=4, ensure_ascii=False)
+    # with open(out, "w", encoding="utf-8") as outfile:
+    #     json.dump(posts, outfile, indent=4, ensure_ascii=False)
+    print(posts)
 
 
 def test_manual_VKAPIWall_wt(

@@ -393,12 +393,15 @@ class ParserManager:
         return result
 
     def _prepare_for_parse(self, id, link_data):
+        print("!!!")
         is_plain = id == 27
         base_link = build_base_url(link_data.domain, link_data.part)
+        print("!!!2")
         params = get_url_params(link_data.params_notation, self.expected_url_params)
+        print("!!!3")
         if id == 27 and params.get("month", "") == "october":
             params["year"] = "26"
-        print(base_link, params)
+        print("параметры", base_link, params)
         return base_link, params, is_plain
 
     async def run(self, id: int, dateFrom: str, dateTo: str):
@@ -522,7 +525,7 @@ class ParserManager:
                         f"Ошибка извлечения данных! источник {i} для палаты {id}. {e}",
                         level="error",
                     )
-                    # print(e)
+                    print(e)
 
         self.shutdown()
         self._set_status(f"Групппировка ссылок. Палата {id}.")

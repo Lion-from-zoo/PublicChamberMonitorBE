@@ -77,7 +77,7 @@ def phrase_to_regex(phrase: str) -> re.Pattern:
 
 def clean_text(text):
     if text is None or len(str(text)) == 0:
-        return []
+        return ""
     # text = str(text).lower()
     text = re.sub(r"\\[n]", " ", text)
     text = re.sub(r"[\n]+", " ", text)

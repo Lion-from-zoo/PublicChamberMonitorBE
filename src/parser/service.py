@@ -406,7 +406,7 @@ class VKAPIWall:
         self.version = version
         self.token = token
         self.flag_out_of_date_range = False
-        self.flag_before_date_range = False
+        self.flag_before_date_range = True
         self.main_req = "https://api.vk.com/method/"
         self.club_id = ""
         self.enable_q_search = False
@@ -538,6 +538,8 @@ class VKAPIWall:
             new_post[key] = data
 
         new_post["content"] = clean_text(new_post["content"])
+        if isinstance(new_post["content"], list):
+            print(new_post["content"])
         new_post["entities"] = self._extract_ents(new_post["content"])
         return new_post
 
@@ -545,11 +547,12 @@ class VKAPIWall:
         filtered_posts = []
         for post in posts:
             if not self._is_in_date_range(post["date"], date_range):
-                print("no more posts in this date range")
+                print("no more posts in this date range", post["date"])
                 self.flag_out_of_date_range = True
                 if post["date"] >= date_range[1]:
                     self.flag_before_date_range = True
                     continue
+                print("на выход", post["date"], date_range[1])
                 self.flag_before_date_range = False
                 return filtered_posts
             if (
@@ -560,8 +563,12 @@ class VKAPIWall:
 
             post = self._filter_post_elemts(post)
 
-            filtered_posts.append(post)
+            if post["is_repost"] == "0":
+                filtered_posts.append(post)
 
+        print(
+            "посты кончились", self.flag_out_of_date_range, self.flag_before_date_range
+        )
         return filtered_posts
 
     def get_from_wall(self, domain, date_range, query=""):
@@ -578,7 +585,7 @@ class VKAPIWall:
         err = self._get_club_id()
         if err:
             return [], err
-        while not self.flag_out_of_date_range:
+        while not self.flag_out_of_date_range or self.flag_before_date_range:
             print("-" * 10, f"offset: {offset}", "-" * 10)
             params["offset"] = offset
             response = self._send_request_wall_get(params)
@@ -599,7 +606,14 @@ class VKAPIWall:
             offset += 100
             result += filtered_posts
             print(f"total filtered_posts: {len(result)}")
+            print(
+                offset,
+                "посты кончились",
+                self.flag_out_of_date_range,
+                self.flag_before_date_range,
+            )
             if offset > 1000:
+                print(offset, " > 1000")
                 break
         print(self.club_id)
         return result, None

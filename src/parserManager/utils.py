@@ -11,6 +11,7 @@ def get_datetime_now_str() -> str:
 
 def get_url_params(params_notation: dict, params: dict) -> dict:
     url_params = {}
+    print(params_notation, params)
     for param in params:
         if params_notation.get(param, None):
             if params[param].get("value", None):

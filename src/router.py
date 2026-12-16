@@ -189,8 +189,10 @@ async def create_report(rb: RBMakeReport = Depends()):
             return jsn_respons_template(status_code=400, items=None, error=msg)
 
         rb_d = rb.to_dict()
-        result = await report_create(rb_d)
-        return jsn_respons_template(status_code=200, items=result, error=None)
+        report_now, report_prev = await report_create(rb_d)
+        return jsn_respons_template(
+            status_code=200, items={"now": report_now, "prev": report_prev}, error=None
+        )
     except Exception as e:
         return jsn_respons_template(status_code=500, items=None, error=str(e))
 

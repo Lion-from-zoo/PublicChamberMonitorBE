@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 from fastapi.responses import JSONResponse
+from sqlalchemy import Select, func, select
 
 from src.models import (
     Activity,
@@ -8,6 +9,7 @@ from src.models import (
     ChamberMember,
     ChamberRole,
     EventKind,
+    MemberActivity,
     PublicChamber,
 )
 
@@ -86,3 +88,24 @@ def dates_this_month(month_id: int | None = None) -> list[str]:
         date(year, month, 1),
         (date(year, month, 1) + timedelta(weeks=5)),
     ]
+
+
+async def count_db_records(session, select_obj: Select):
+    amount = await session.scalar(
+        select(func.count()).select_from(select_obj.subquery())
+    )
+    return amount
+
+
+def member_activity_to_dict(data: list[MemberActivity]):
+    data_dict = []
+    for row in data:
+        data_dict.append(
+            {
+                "id": row.id,
+                "member": row.member,
+                "activity": row.acttivity,
+            }
+        )
+
+    return data_dict

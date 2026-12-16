@@ -239,14 +239,14 @@ class RBActivityPaginatedSorted(RBBase):
 
 
 class RBMakeReport(RBBase):
-    def __init__(self, type: str, chamber: int, year: int, quarter: int | None = None):
+    def __init__(self, type: int, chamber: int, year: int, quarter: int | None = None):
         self.type = type
         self.year = year
         self.chamber = chamber
         self.quarter = quarter
 
     def validate(self):
-        if self.type == "quarterly" and self.quarter is None:
+        if self.type == 1 and self.quarter is None:
             return False, "Не указан квартал для квартального отчета"
 
         return True, "Успех"

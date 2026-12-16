@@ -41,12 +41,27 @@ def test_get_url_params():
         "dateFrom": {"value": "2026-10-01", "atom": ["month", "year"]},
         "dateTo": {"value": "2026-10-31", "atom": ["month", "year"]},
     }
+
+    pn4 = {
+        "year": {"default": "2026", "local_name": "year"},
+        "month": {"type": "string", "default": "january", "local_name": "month"},
+        "format": {"default": ".html", "local_name": "format"},
+    }
+    p2 = {
+        "q": {"value": ""},
+        "page": {"value": "0"},
+        "dateFrom": {"value": "2026-04-01", "atom": ["month", "year"]},
+        "dateTo": {"value": "2026-04-30", "atom": ["month", "year"]},
+        "format": {"value": None},
+    }
     print("23) Проверка чтения парметров запроса: q, page")
     print(get_url_params(pn1, p))
     print("24) Проверка чтения парметров запроса: month, year")
     print(get_url_params(pn2, p))
     print("25) Проверка чтения парметров запроса: q, page, month, year")
     print(get_url_params(pn3, p))
+    print("x) ошибка 04")
+    print(get_url_params(pn4, p2))
 
 
 def _print_result_list_in_console(result):
@@ -124,16 +139,34 @@ def test_media_tl_agr():
     _save_result_list_in_json("tumenline_results.json", result)
 
 
-def test_official_site_op72():
+def test_official_site_op72_september26():
+    print("19) Проверка извлечения данных с сайта ОП ТО архив сентября")
     params = {}
     config = _load_config_from_json_file("tests/op72.json")
     to_date = datetime.datetime.now()
     from_date = to_date - datetime.timedelta(days=40)
-    print(from_date, to_date)
+    # print(from_date, to_date)
+    result = _parse_link(
+        "https://www.op72.ru/september_2026.html", params, config, from_date, to_date
+    )
+    print(result)  # _save_result_list_in_json("op72_results.json", result)
+    print(len(result))
+
+
+def test_official_site_op72_october26():
+    print("20) Проверка извлечения данных с сайта ОП ТО архив октября")
+    params = {}
+    config = _load_config_from_json_file("tests/op72.json")
+    to_date = datetime.datetime.now()
+    from_date = to_date - datetime.timedelta(days=40)
+    # print(from_date, to_date)
     result = _parse_link(
         "https://www.op72.ru/october_26.html", params, config, from_date, to_date
     )
-    print(result)  # _save_result_list_in_json("op72_results.json", result)
+    # print(result)  # _save_result_list_in_json("op72_results.json", result)
+    for res in result:
+        print(res["link"])
+    print(f"Всего постов {len(result)}")
 
 
 def test_vkclub_oprf_72():
@@ -147,17 +180,29 @@ def test_vkclub_oprf_72():
     )
 
 
+def test_vkclub_oprf_72_april():
+    print(
+        "26) Проверка обращения по API VK для извлечения постов группы ОП ТО за октябрь"
+    )
+    test_manual_VKAPIWall(
+        "общественной молодежной палаты",
+        "oprf_72",
+        (1775001600, 1777507200),
+    )
+
+
 def test_parse_no_dns():
     print("21) Проверка класса парсинга с несуществующим доменом")
     params = {}
     config = _load_config_from_json_file("tests/op72.json")
     to_date = datetime.datetime.now()
     from_date = to_date - datetime.timedelta(days=40)
-    print(from_date, to_date)
+    # print(from_date, to_date)
     result = _parse_link(
         "https://www.op782.ru/october_26.html", params, config, from_date, to_date
     )
     print(result)
+    print(f"Всего постов {len(result)}")
     # _save_result_list_in_json("op72_results.json", result)
 
 
@@ -167,11 +212,12 @@ def test_parse_404():
     config = _load_config_from_json_file("tests/op72.json")
     to_date = datetime.datetime.now()
     from_date = to_date - datetime.timedelta(days=40)
-    print(from_date, to_date)
+    # print(from_date, to_date)
     result = _parse_link(
         "https://www.op72.ru/october_2026.html", params, config, from_date, to_date
     )
     print(result)
+    print(f"Всего постов {len(result)}")
     # _save_result_list_in_json("op72_results.json", result)
 
 
@@ -181,11 +227,12 @@ def test_official_site_op72_inv_conf():
     config = _load_config_from_json_file("tests/op72_inv.json")
     to_date = datetime.datetime.now()
     from_date = to_date - datetime.timedelta(days=40)
-    print(from_date, to_date)
+    # print(from_date, to_date)
     result = _parse_link(
         "https://www.op72.ru/october_26.html", params, config, from_date, to_date
     )
     _save_result_list_in_json("op72_results.json", result)
+    print(f"Всего постов {len(result)}")
 
 
 def test_vkclub_404():
@@ -240,10 +287,12 @@ if __name__ == "__main__":
     # print(nlp)
     # test_parse_no_dns()
     # test_parse_404()
-    # test_official_site_op72()
+    # test_official_site_op72_september26()
+    # test_official_site_op72_october26()
     # test_official_site_op72_inv_conf()
     # test_get_url_params()
     # test_vkclub_oprf_72()
+    test_vkclub_oprf_72_april()
     # test_vkclub_404()
     # test_vkclub_wrng_token()
     # test_ddg_search_200()
