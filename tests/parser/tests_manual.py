@@ -37,6 +37,8 @@ def test_manual_VKAPIWall(
     # with open(out, "w", encoding="utf-8") as outfile:
     #     json.dump(posts, outfile, indent=4, ensure_ascii=False)
     print(posts)
+    with open("file.txt", "w", encoding="utf-8") as f:
+        f.writelines(f"content: {post['content']}\n" for post in posts)
 
 
 def test_manual_VKAPIWall_wt(

@@ -6,7 +6,7 @@ import json
 
 from dotenv import load_dotenv
 
-from src.parserManager.utils import get_url_params
+from src.parserManager.utils import get_url_params, str_dates_to_unix_set
 from tests.parser.tests_manual import (
     test_ddg_spider,
     test_manual_spyder,
@@ -151,6 +151,8 @@ def test_official_site_op72_september26():
     )
     print(result)  # _save_result_list_in_json("op72_results.json", result)
     print(len(result))
+    with open("file.txt", "w", encoding="utf-8") as f:
+        f.writelines(f"content: {post['content']}\n" for post in result)
 
 
 def test_official_site_op72_october26():
@@ -177,6 +179,17 @@ def test_vkclub_oprf_72():
         "общественной молодежной палаты",
         "oprf_72",
         (1789801392, 1792393392),
+    )
+
+
+def test_vkclub_oprf_72_september():
+    print(
+        "26) Проверка обращения по API VK для извлечения постов группы ОП ТО за октябрь"
+    )
+    test_manual_VKAPIWall(
+        "общественной молодежной палаты",
+        "oprf_72",
+        str_dates_to_unix_set("2026-09-01", "2026-09-30"),
     )
 
 
@@ -287,12 +300,13 @@ if __name__ == "__main__":
     # print(nlp)
     # test_parse_no_dns()
     # test_parse_404()
-    # test_official_site_op72_september26()
+    test_official_site_op72_september26()
     # test_official_site_op72_october26()
     # test_official_site_op72_inv_conf()
     # test_get_url_params()
     # test_vkclub_oprf_72()
-    test_vkclub_oprf_72_april()
+    # test_vkclub_oprf_72_april()
+    # test_vkclub_oprf_72_september()
     # test_vkclub_404()
     # test_vkclub_wrng_token()
     # test_ddg_search_200()

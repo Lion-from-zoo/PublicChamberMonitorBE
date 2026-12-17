@@ -161,6 +161,20 @@ class ParserManager:
         await asyncio.sleep(1)
         return db_links
 
+    def check_pairs(self, pairs: list, unpaired: list):
+        valid_pairs = []
+        for pair in pairs:
+            score, url1, url2 = pair
+            # берём домен как часть строки между "://" и первым "/"
+            d1 = url1.split("://", 1)[-1].split("/", 1)[0].lower()
+            d2 = url2.split("://", 1)[-1].split("/", 1)[0].lower()
+            if d1 == d2:
+                unpaired.append(url1)
+                unpaired.append(url2)
+            else:
+                valid_pairs.append(pair)
+        return valid_pairs, unpaired
+
     def _pair_sources(self, data, links_db):
         texts = []
         links = []
@@ -358,6 +372,7 @@ class ParserManager:
             for mem in c_members
         ]
         for pair in paired_links:
+            # print(pair)
             db_line = self._make_db_line(
                 data, pair[1], pair[2], data_dict, c_members_hash
             )
@@ -375,6 +390,8 @@ class ParserManager:
                     )
                 result.append(db_line)
 
+        print("записал парные ссылки")
+
         for link in unpaired_links:
             db_line = None
             try:
@@ -391,7 +408,7 @@ class ParserManager:
                     f"Ошибка сохранения в БД ссылки {e} {db_line}"
                 )
             result.append(db_line)
-
+        print("записал одиночные ссылки")
         return result
 
     def _prepare_for_parse(self, id, link_data):
@@ -438,7 +455,7 @@ class ParserManager:
         results = {}
         self.expected_url_params["dateFrom"]["value"] = dateFrom
         self.expected_url_params["dateTo"]["value"] = dateTo
-        for i in range(1, 4):
+        for i in range(1, 3):
             self.logger_parser_manager.info(f"Получение ссылок {i} для палаты {id}")
             try:
                 results[f"source_type{i}"] = {"source": [], "extracted": []}
@@ -554,12 +571,22 @@ class ParserManager:
         self.logger_parser_manager.info(
             f"Групппировка ссылок завершена. Палата {id}. Пар {len(self.pairs)}. Без пары {len(self.unpaired)}"
         )
+
+        self.pairs, self.unpaired = self.check_pairs(self.pairs, self.unpaired)
+
         # print(self.pairs)
         # print(len(self.unpaired))
         # print(self.unpaired)
         tmp = []
         self._set_status(f"Запись данных в БД. Палата {id}.")
         self.logger_parser_manager.info(f"Запись данных в БД. Палата {id}.")
+        # chamber_members = await self._get_chambers_members_by_chamber(id)
+        # tmp = await self._make_db_lines(
+        #     self.data, self.pairs, self.unpaired, data_l_i_dict, chamber_members, id
+        # )
+        # self.logger_parser_manager.info(
+        #     f"Запись данных в БД завершена {len(tmp)}. Палата {id}."
+        # )
         try:
             chamber_members = await self._get_chambers_members_by_chamber(id)
             tmp = await self._make_db_lines(
@@ -570,7 +597,7 @@ class ParserManager:
             )
         except Exception as e:
             self.logger_parser_manager.critical(f"Ошибка записи в БД. Палата {id}. {e}")
-            # print(e)
+            print(e)
         self.data = tmp
         print(tmp[:2])
         print(tmp[-1:])
