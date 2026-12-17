@@ -445,8 +445,16 @@ class ParserManager:
                     f"Ошибка получения ссылок! Парсинг палаты: {id}. {e}"
                 )
                 # print("Ошибка получения ссылок", e)
+                self._set_status(f"Ошибка получения ссылок! Парсинг палаты: {id}. {e}")
+                self._set_status(NOT_WORKING_STATUS)
                 self.shutdown()
                 continue
+            if len(results[f"source_type{i}"]["source"]) == 0:
+                self._set_status(f"Ссылки для палаты {id} не найдены!", "error")
+                self._set_status(NOT_WORKING_STATUS)
+                self.shutdown()
+                return
+
             self.logger_parser_manager.info(
                 f"Ссылки {i} для палаты {id} получены! {results[f'source_type{i}']['source']}"
             )
