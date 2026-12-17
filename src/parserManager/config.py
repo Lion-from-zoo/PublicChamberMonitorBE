@@ -12,3 +12,5 @@ MONTH_NUM_TO_STRING = {
     "11": "november",
     "12": "december",
 }
+
+NOT_WORKING_STATUS = "бездействует"

@@ -28,6 +28,7 @@ from src.parser.service import (
     run_all_spiders_blocking,
     run_spider_blocking,
 )
+from src.parserManager.config import NOT_WORKING_STATUS
 from src.parserManager.utils import (
     _str_sites_include,
     build_base_url,
@@ -44,8 +45,9 @@ load_dotenv()
 class ParserManager:
     def __init__(self) -> None:
         self.timer = 600
+        # self.is_working = False
         self.status = {
-            "status": "бездействует",
+            "status": NOT_WORKING_STATUS,
             "startedAt": None,
             "finishedAt": None,
             "dateFrom": None,
@@ -114,7 +116,7 @@ class ParserManager:
         return self.data
 
     def is_running(self):
-        return self.status["status"] != "бездействует"
+        return self.status["status"] != NOT_WORKING_STATUS
 
     async def _get_links_by_chamber_id(
         self, chamber_id, link_type
@@ -419,6 +421,7 @@ class ParserManager:
         self._executor = ProcessPoolExecutor(max_workers=1)
 
         self.status["logs"] = []
+        # self.is_working = True
         # self.status["status"] = "started"
         self._set_status("started")
         self.status["startedAt"] = get_datetime_now_str()
@@ -561,7 +564,7 @@ class ParserManager:
         print(len(tmp))
         self._set_status(f"Закончил. Палата {id}")
         self.status["finishedAt"] = get_datetime_now_str()
-        self.status["бездействует"]
+        self._set_status(NOT_WORKING_STATUS)
 
     def _preprocess_text(self, text):
         noise_words = ["тюменской", "области", "также", "россии"]
