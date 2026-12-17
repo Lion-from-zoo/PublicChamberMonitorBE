@@ -407,15 +407,18 @@ class ParserManager:
         return base_link, params, is_plain
 
     async def run(self, id: int, dateFrom: str, dateTo: str):
+        self._set_status("checking")
         if not self._is_model_init:
             # print("Модель не инициализированна")
             self.logger_parser_manager.critical("Модель не инициализированна!")
+            self._set_status(NOT_WORKING_STATUS)
             return
 
         if not self._check_dates_input([dateFrom, dateTo]):
             self.logger_parser_manager.critical(
                 f"Входные даты не корретны! Парсинг палаты: {id}. {dateFrom}, {dateTo}"
             )
+            self._set_status(NOT_WORKING_STATUS)
             return
 
         self._executor = ProcessPoolExecutor(max_workers=1)
