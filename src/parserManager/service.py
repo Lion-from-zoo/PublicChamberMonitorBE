@@ -411,6 +411,7 @@ class ParserManager:
         if not self._is_model_init:
             # print("Модель не инициализированна")
             self.logger_parser_manager.critical("Модель не инициализированна!")
+            self._set_status("Модель не инициализированна!", "error")
             self._set_status(NOT_WORKING_STATUS)
             return
 
@@ -418,6 +419,7 @@ class ParserManager:
             self.logger_parser_manager.critical(
                 f"Входные даты не корретны! Парсинг палаты: {id}. {dateFrom}, {dateTo}"
             )
+            self._set_status("Неверные даты!", "error")
             self._set_status(NOT_WORKING_STATUS)
             return
 
